@@ -1,36 +1,17 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sales API
 
-## Getting Started
+## ติดตั้ง
+1. `npm install`
+2. คัดลอก `.env.example` เป็น `.env` แล้วใส่ค่าจริง
+3. `npm run db:migrate` (สร้างตาราง)
+4. `npm run db:seed` (ข้อมูลตัวอย่าง **คำเตือน: ลบข้อมูลเดิมทั้งหมด** ใช้เฉพาะตอนพัฒนา)
 
-First, run the development server:
+## รัน
+- ตอนพัฒนา: `npm run dev`
+- ใช้งานจริง: `npm run build` แล้ว `npm start`
+- port ปกติคือ 3000 เปลี่ยนได้ด้วย `PORT=4000 npm start` (ใส่ `PORT` ใน `.env` ไม่ได้ผล)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## ลิงก์
+- Swagger: `/api/docs`
+- Health Check: `/api/health`
+- แผนภาพฐานข้อมูล: `ER.md`

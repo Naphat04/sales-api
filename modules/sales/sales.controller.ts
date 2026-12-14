@@ -1,0 +1,105 @@
+import { NextResponse } from 'next/server'
+import { checkAuth } from '@/lib/guard'
+import { readDateRange } from '@/lib/date'
+import { getSaleDetail, getSaleList,getSaleSummary } from './sales.service'
+import { type SaleFilter } from './sales.repository'
+
+export async function getSaleDetailController(req: Request, idText: string) {
+
+    const { user, error } = await checkAuth(req, ['admin', 'cashier'])
+    if( error ) return error
+
+    const saleId = Number(idText)
+    if (!Number.isInteger(saleId) || saleId <= 0 || saleId > 2147483647) {
+        return NextResponse.json({ error: 'Invalid id'}, { status: 400})
+    }
+
+    const result = await getSaleDetail(saleId, Number(user.sub), (user.role))
+    if(!result) {
+        return NextResponse.json({ error: 'Sale not found'}, { status: 404 } )
+    }
+
+    return NextResponse.json({ data: result.sale, items: result.items })
+}
+
+export async function getSaleListController(req: Request) {
+    const { user, error } = await checkAuth(req, ['admin', 'cashier'])
+    if( error ) return error
+
+     // 2. แบ่งหน้า
+    const url = new URL(req.url)
+    const page = Number(url.searchParams.get('page') || '1')
+    const limit = Number(url.searchParams.get('limit') || '10')
+
+    if (!Number.isInteger(page) || page < 1 || page > 100000) {
+        return NextResponse.json({ error: 'Invalid page' }, { status: 400 })
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        return NextResponse.json({ error: 'Invalid limit' }, { status: 400 })
+    }
+
+    // 3. เรียงลำดับ
+    const sort = url.searchParams.get('sort') || 'date'
+    const order = url.searchParams.get('order') || 'desc'
+
+    if (sort !== 'date' && sort !== 'total') {
+        return NextResponse.json({ error: 'Invalid sort' }, { status: 400 })
+    }
+    if (order !== 'asc' && order !== 'desc') {
+        return NextResponse.json({ error: 'Invalid order' }, { status: 400 })
+    }
+
+    const filter: SaleFilter = {}
+
+
+    //กรองตามผู้ขาย 
+    const sellerIdText = url.searchParams.get('sellerId')
+    if (sellerIdText) {
+        const sellerId = Number(sellerIdText) 
+        if (!Number.isInteger(sellerId) || sellerId < 1 || sellerId > 2147483647) {
+            return NextResponse.json({ error: 'Invalid sellerId'}, { status: 400 })
+        }
+        filter.sellerId = sellerId
+    }
+
+    const search = url.searchParams.get('search')
+    if (search) {
+        if (search.length > 100) {
+            return NextResponse.json({ error: 'Search too long'}, { status: 400})
+        }
+        filter.search = search
+    }
+
+    // กรองช่วงวันที่
+    const range = readDateRange(url)
+    if (range.error) {
+        return NextResponse.json({ error: range.error}, { status: 400})
+    }
+    filter.start = range.start
+    filter.end = range.end
+
+    const options = { filter: filter, sort: sort, order: order, page: page, limit: limit}
+    const result = await getSaleList(options, Number(user.sub), user.role)
+
+    return NextResponse.json(result)
+}
+
+export async function getSaleSummaryController(req: Request) {
+    const { user, error } = await checkAuth(req, ['admin', 'cashier'])
+    if (error) return error
+
+    const url = new URL(req.url)
+    const filter: SaleFilter = {}
+
+    const range = readDateRange(url)
+    if (range.error) {
+        return NextResponse.json({ error : range.error}, { status: 400})
+    }
+
+    filter.start = range.start
+    filter.end  = range.end 
+    
+    // 3. ให้ service ทำงาน แล้วส่งคำตอบ
+    const result = await getSaleSummary(filter, Number(user.sub), user.role)
+    return NextResponse.json(result)
+}
