@@ -9,7 +9,7 @@ import { serverError } from '@/lib/error'
  *       required: true
  *       content:
  *         application/json:
- *           example: { username: admin, password: password123 }
+ *           example: { username: user, password: password }
  *     responses:
  *       200: { description: ได้ accessToken }
  *       400: { description: body ไม่ถูกต้อง }

@@ -1,3 +1,5 @@
+import { isSwaggerEnabled } from '@/lib/swagger'
+
 const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -15,5 +17,10 @@ const html = `<!DOCTYPE html>
 </html>`
 
 export async function GET() {
+
+    if (!isSwaggerEnabled()) {
+      return Response.json({ error: 'Not found'}, { status: 404})
+    }
+    
     return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }

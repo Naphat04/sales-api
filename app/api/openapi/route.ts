@@ -1,4 +1,5 @@
 import swaggerJsdoc from 'swagger-jsdoc'
+import { isSwaggerEnabled } from '@/lib/swagger'
 
 const int = { type: 'integer' }
 const text = { type: 'string' }
@@ -46,6 +47,10 @@ const responses = {
 }
 
 export async function GET() {
+    if (!isSwaggerEnabled()) {
+        return Response.json({ error: 'Notfound'}, {status: 404})
+    }
+    
     const spec = swaggerJsdoc({
         definition: {
             openapi: '3.0.3',

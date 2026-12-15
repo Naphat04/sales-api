@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs'
 import { db } from '@/db'
 import { users, products, sales, saleItems } from '@/db/schema'
+import { requireEnv } from '@/lib/env'
 
+const demoPassword = requireEnv('SEED_PASSWORD')
 const randInt = (min: number, max: number) =>
   Math.floor(Math.random() * (max - min + 1)) + min
 
@@ -16,7 +18,7 @@ async function main() {
     await tx.delete(users)
 
     // 2) users: ใช้รหัสผ่านเดียวกัน (เฉพาะ dev) hash ครั้งเดียวพอ
-    const passwordHash = await bcrypt.hash('password123', 10)
+    const passwordHash = await bcrypt.hash(demoPassword, 10)
     const insertedUsers = await tx
       .insert(users)
       .values([
