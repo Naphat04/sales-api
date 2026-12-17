@@ -17,7 +17,7 @@ export async function loginController(req: Request) {
         return NextResponse.json({ error: 'Invalid body'}, { status: 400})
     }
 
-    // ให้ service ทำงาน
+    // เช็ค user/password ออก token 
     const token = await login(username, password)
     if(!token) {
         return NextResponse.json({ error: 'Invalid credentials'}, {status: 401})

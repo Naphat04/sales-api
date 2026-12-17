@@ -3,6 +3,7 @@ import { verifyToken, type TokenPayload } from '@/lib/auth'
 
 type Role = 'admin' | 'cashier'
 
+// เช็ค token
 export async function checkAuth(req: Request, allowedRoles: Role[] = []) {
     const header = req.headers.get('authorization')
     if (!header || !header.startsWith('Bearer ')) {

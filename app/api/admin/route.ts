@@ -13,6 +13,8 @@ import { checkAuth } from '@/lib/guard'
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       403: { description: role ไม่มีสิทธิ์, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
  */
+
+//เช็ค token สำหรับ admin 
 export async function GET(req: Request) {
     const { user, error } = await checkAuth(req, ['admin'])
     if (error) return error

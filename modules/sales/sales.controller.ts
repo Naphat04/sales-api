@@ -6,9 +6,11 @@ import { type SaleFilter } from './sales.repository'
 
 export async function getSaleDetailController(req: Request, idText: string) {
 
+    // เช็ค user 
     const { user, error } = await checkAuth(req, ['admin', 'cashier'])
     if( error ) return error
 
+    
     const saleId = Number(idText)
     if (!Number.isInteger(saleId) || saleId <= 0 || saleId > 2147483647) {
         return NextResponse.json({ error: 'Invalid id'}, { status: 400})
