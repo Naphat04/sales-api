@@ -7,8 +7,7 @@
 4. `npm run db:seed` 
 - ตอนพัฒนา: `npm run dev`
 - ใช้งานจริง: `npm run build` แล้ว `npm start`
-- port ปกติคือ 3000 เปลี่ยนได้ด้วย `PORT=4000 npm start` (ใส่ `PORT` ใน `.env` ไม่ได้ผล)
-
+- port ปกติคือ 3000 เปลี่ยนได้ด้วย `PORT=4000 npm start` 
 ## ลิงก์
 - Swagger: `/api/docs`
 - Health Check: `/api/health`
