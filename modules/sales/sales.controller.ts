@@ -4,18 +4,20 @@ import { readDateRange } from '@/lib/date'
 import { getSaleDetail, getSaleList,getSaleSummary } from './sales.service'
 import { type SaleFilter } from './sales.repository'
 
+// หาใบขาย แล้วก้ product ของตาม sellerId
 export async function getSaleDetailController(req: Request, idText: string) {
 
-    // เช็ค user 
+    // เช็ค user token
     const { user, error } = await checkAuth(req, ['admin', 'cashier'])
     if( error ) return error
 
-    
+    // รับ แปลง idtex number เพื่อเอามาเช็คค่า
     const saleId = Number(idText)
     if (!Number.isInteger(saleId) || saleId <= 0 || saleId > 2147483647) {
         return NextResponse.json({ error: 'Invalid id'}, { status: 400})
     }
 
+    // หา sales แล้วก็ products
     const result = await getSaleDetail(saleId, Number(user.sub), (user.role))
     if(!result) {
         return NextResponse.json({ error: 'Sale not found'}, { status: 404 } )
@@ -23,8 +25,9 @@ export async function getSaleDetailController(req: Request, idText: string) {
 
     return NextResponse.json({ data: result.sale, items: result.items })
 }
-
+// กึง บิลพร้อมกับ List ที่ต้องการ 
 export async function getSaleListController(req: Request) {
+    // เช็ค token
     const { user, error } = await checkAuth(req, ['admin', 'cashier'])
     if( error ) return error
 
@@ -50,7 +53,12 @@ export async function getSaleListController(req: Request) {
     if (order !== 'asc' && order !== 'desc') {
         return NextResponse.json({ error: 'Invalid order' }, { status: 400 })
     }
-
+    
+    // ownerId?: number 
+    // sellerId?: number 
+    // search?: string 
+    // start?: Date     
+    // end?: Date  
     const filter: SaleFilter = {}
 
 
@@ -86,6 +94,7 @@ export async function getSaleListController(req: Request) {
     return NextResponse.json(result)
 }
 
+//สรุปยอดขายตาม from - to 
 export async function getSaleSummaryController(req: Request) {
     const { user, error } = await checkAuth(req, ['admin', 'cashier'])
     if (error) return error

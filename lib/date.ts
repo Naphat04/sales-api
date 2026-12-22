@@ -12,6 +12,7 @@ export function readThaiDate(text: string) {
     return new Date(text + 'T00:00:00+07:00')
 }
 
+// ทำหน้าที่แปลงข้อความที่ user พิมพ์มา ให้เป็นเที่ยงคืนไทย ก่อนไปเทียบกับ db
 export function readDateRange(url: URL) {
     const range: { start?: Date; end?: Date; error?: string } = {}
     const from = url.searchParams.get('from')

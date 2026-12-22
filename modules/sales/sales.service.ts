@@ -1,23 +1,27 @@
 import { findSaleById, findItemsBySaleId, countSales, findSales, sumSales, sumSalesBySeller, sumSalesByDay, SaleFilter } from './sales.repository'
 
+// หาบิล กับ products ตาม sallerId
 export async function getSaleDetail(saleId: number, userId: number, role: string ) {
     const sale = await findSaleById(saleId)
     if (!sale) return null 
-
+    
+     
+    // admin ดูได้ตลอดแต่ cashier ต้องตาม seller.id นั้นเอง
     if (role != 'admin' && sale.sellerId !== userId)  return null
 
     const items = await findItemsBySaleId(saleId)
     return { sale: sale, items: items, }
 }
-
+// ชุดคำสั่งทั้งหดที่ service ต้องใช้ตอนดึง รายการบิล ว่่า จำแนกจากอะไร เรียงจากมากไปน้อย หน้าไหน กี่แผ่น 
 export type ListOptions = {
-    filter: SaleFilter
-    sort: string
+    filter: SaleFilter // ชุดคำสั่ง ว่าใครเจ้าของ ขอบิลใคร เซิจชื่ออไร เริ่มวันไหน จบวันไหน
+    sort: string 
     order: string
     page: number
     limit: number
 }
 
+// ดึงบิลตาม list ที่ได้มาจาก controller 
 export async function getSaleList(options: ListOptions, userId: number, role: string) {
     const filter = options.filter
 
@@ -35,10 +39,11 @@ export async function getSaleList(options: ListOptions, userId: number, role: st
         page: options.page,
         limit: options.limit,
         total: total,
-        totalPages: Math.ceil(total/ options.limit),
+        totalPages: Math.ceil(total/ options.limit), // จำนวนบิลทั้งหมดหารด้วยจำนวนต่อหน้าแล้วปัดดขึ้น
     }
 }
 
+// คิดค่ารวมของของใบเสร็จ บิลกี่ใบ ยอดรวมเท่าไหร่ จากใคร วันไหน 
 export async function getSaleSummary(filter: SaleFilter, userId: number, role: string) {
     if (role !== 'admin') {
         filter.ownerId = userId

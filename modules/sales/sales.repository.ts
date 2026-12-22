@@ -4,7 +4,7 @@ import { sales, users, saleItems, products } from '@/db/schema'
 
 
 
-
+// ใบเสร็จหนึ่งใบ กับ ชื่อคนขาย
 export async function findSaleById(saleId: number) {
     const result = await db
     .select({
@@ -21,6 +21,7 @@ export async function findSaleById(saleId: number) {
     return result[0]
 }
 
+// หาขอจาก seleId
 export async function findItemsBySaleId(saleId: number) {
     return db
     .select({
@@ -34,6 +35,7 @@ export async function findItemsBySaleId(saleId: number) {
     .where(eq(saleItems.saleId, saleId))
 }
 
+// ใครล็อคอิน บิลของใครที่เลือก ชื่อสินค้า เริ่ม จบ วันไหน 
 export type SaleFilter = {
     ownerId?: number // จำกัดให้เห็นเฉพาะของคนนี้
     sellerId?: number // ผูัขายที่เลือกจาก ?sellerId
@@ -64,6 +66,7 @@ function buildCondition(filter: SaleFilter) {
 
         conditions.push(inArray(sales.id, matchedIds))
     }
+    // แตก array แล้วทำการ and
     return and(...conditions)
 
 }
