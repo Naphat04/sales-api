@@ -5,6 +5,7 @@ import { serverError } from '@/lib/error'
  * /api/auth/login:
  *   post:
  *     summary: Login เพื่อรับ access token
+ *     tags: [Auth]
  *     requestBody:
  *       required: true
  *       content:
