@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, inArray, lt, sql, sum } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, ilike, inArray, lt, sql, sum,  } from 'drizzle-orm'
 import { db } from '@/db'
 import { sales, users, saleItems, products } from '@/db/schema'  
 
@@ -155,4 +155,64 @@ export async function sumSalesByDay(filter: SaleFilter) {
         saleCount: row.saleCount,
         totalSatang: Number(row.totalSatang),
     }))
+}
+
+export async function findItemById(ids: number[]) {
+    const result = await db 
+    .select({
+        id: products.id,
+        name: products.name,
+        price: products.priceSatang,
+        stock:  products.stock
+    })
+    .from(products)
+    .where(inArray(products.id , ids))
+
+    return result
+}
+
+export type NewSaleLine = { productId: number, quantity: number, unitPriceSatang: number }
+
+export async function creatSales(userId: number, totalSatang: number, lines: NewSaleLine[]) {
+    return db.transaction(async (tx) => {
+      
+        const ids = lines.map((l) => l.productId)
+        // เราจะได้ตัวของ products.id and products.stock ที่มาจาก db โดยดึงเอามาเฉพาะค่าที่ถูกอิงมาจาก lines แล้วเรียงจากน้อยไปมาก
+        const locked = await tx
+            .select({ id: products.id, stock: products.stock})
+            .from(products)
+            .where(inArray(products.id, ids))
+            .orderBy(products.id)
+            .for('update')
+
+                // จับเรียงมันตรงกัน แล้วทำการเช็คว่า มากว่า stock จริงหรือเปล่า 
+                for (const line of lines) {
+                    const product = locked.find((p) => p.id === line.productId)
+                if (!product || product.stock < line.quantity)
+                    return { error: 'INSUFFICIENT_STOCK' }
+                }
+            
+            const result = await tx
+            .insert(sales)
+            .values({sellerId: userId, totalSatang: totalSatang})
+            .returning()
+            const sale = result[0]
+
+            for (const line of lines ) {
+                await tx.insert(saleItems).values({
+                    saleId: sale.id,
+                    productId: line.productId,
+                    quantity: line.quantity,
+                    unitPriceSatang: line.unitPriceSatang
+                })
+
+                await tx
+                .update(products)
+                .set({ stock: sql`${products.stock} - ${line.quantity}`})
+                .where(eq(products.id , line.productId))
+                
+            }
+            return sale
+    })
+        
 }

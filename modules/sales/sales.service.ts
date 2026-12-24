@@ -1,4 +1,4 @@
-import { findSaleById, findItemsBySaleId, countSales, findSales, sumSales, sumSalesBySeller, sumSalesByDay, SaleFilter } from './sales.repository'
+import { findSaleById, findItemsBySaleId, countSales, findSales, sumSales, sumSalesBySeller, sumSalesByDay, SaleFilter, findItemById, creatSales } from './sales.repository'
 
 // หาบิล กับ products ตาม sallerId
 export async function getSaleDetail(saleId: number, userId: number, role: string ) {
@@ -59,4 +59,35 @@ export async function getSaleSummary(filter: SaleFilter, userId: number, role: s
         bySeller: bySeller,
         byDay: byDay,
     }
+}
+
+export type NewSaleItems = { NproductId: number, Nquantity: number}
+
+export async function createNewService(items: NewSaleItems[], userId: number) {
+
+   const ids = items.map(i => i.NproductId)
+   
+
+   const findProduct = await findItemById(ids)
+   
+   if( findProduct.length !== ids.length) {
+        return { error: 'PRODUCT_NOT_FOUND' }
+   }
+    let totaSatang = 0
+    const lines = []
+
+   for (const item of items) {
+    const product = findProduct.find(i => i.id === item.NproductId) 
+        if (!product || product.stock < item.Nquantity) {
+            return { error: 'INSUFFICIENT_STOCK' }
+        }
+        const lineSatang = product.price * item.Nquantity 
+        lines.push({ productId: item.NproductId, quantity: item.Nquantity, unitPriceSatang: product.price, lineSatang })
+        totaSatang += lineSatang
+   }
+   
+   const sale = await creatSales(userId, totaSatang, lines )
+   if ('error' in sale) return { error: sale.error }
+   return { sale: sale, items: lines }
+  
 }

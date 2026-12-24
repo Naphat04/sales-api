@@ -1,4 +1,4 @@
-import { getSaleListController } from '@/modules/sales/sales.controller'
+import { getSaleListController, createNewController } from '@/modules/sales/sales.controller'
 import { serverError } from '@/lib/error'
 /**
  * @openapi
@@ -24,6 +24,60 @@ import { serverError } from '@/lib/error'
 export async function GET(req: Request) {
    try {
       return  await getSaleListController(req)
+   } catch (error) {
+      return serverError(error)
+   }
+}
+
+
+/**
+ * @openapi
+ * /api/sales:
+ *   post:
+ *     summary: เปิดบิลใหม่ (ผู้ขายคือเจ้าของ token ราคาและยอดรวมคำนวณจากฝั่งเซิร์ฟเวอร์)
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [items]
+ *             properties:
+ *               items:
+ *                 type: array
+ *                 minItems: 1
+ *                 maxItems: 500
+ *                 items:
+ *                   type: object
+ *                   required: [productId, quantity]
+ *                   properties:
+ *                     productId: { type: integer, minimum: 1 }
+ *                     quantity: { type: integer, minimum: 1, maximum: 50 }
+ *           example: { items: [{ productId: 1, quantity: 2 }, { productId: 3, quantity: 1 }] }
+ *     responses:
+ *       201:
+ *         description: เปิดบิลสำเร็จ (ยอดเป็นสตางค์)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     sale: { type: object, properties: { id: { type: integer }, sellerId: { type: integer }, totalSatang: { type: integer }, createdAt: { type: string, format: date-time } } }
+ *                     items:
+ *                       type: array
+ *                       items: { type: object, properties: { productId: { type: integer }, quantity: { type: integer }, unitPriceSatang: { type: integer }, lineSatang: { type: integer } } }
+ *       400: { description: body ไม่ถูกต้อง หรือ productId ซ้ำกัน }
+ *       401: { description: ไม่มี token หรือ token ใช้ไม่ได้ }
+ *       404: { description: ไม่พบสินค้าบางรายการ }
+ *       409: { description: สต็อกไม่พอ }
+ */
+export async function POST(req: Request) {
+   try {
+      return  await createNewController(req)
    } catch (error) {
       return serverError(error)
    }

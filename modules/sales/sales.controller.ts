@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { checkAuth } from '@/lib/guard'
 import { readDateRange } from '@/lib/date'
-import { getSaleDetail, getSaleList,getSaleSummary } from './sales.service'
+import { getSaleDetail, getSaleList,getSaleSummary, createNewService } from './sales.service'
 import { type SaleFilter } from './sales.repository'
 
 // หาใบขาย แล้วก้ product ของตาม sellerId
@@ -113,4 +113,63 @@ export async function getSaleSummaryController(req: Request) {
     // 3. ให้ service ทำงาน แล้วส่งคำตอบ
     const result = await getSaleSummary(filter, Number(user.sub), user.role)
     return NextResponse.json(result)
+}
+
+export async function createNewController(req: Request) {
+    const { user, error } = await checkAuth(req, ['admin','cashier'])
+    if (error) return error
+    
+    let body
+    try {
+        body = await req.json()
+    } catch {
+        return NextResponse.json({ error: 'Invalid body'}, {status: 400})
+    }
+
+    const items = body?.items
+
+    if (!Array.isArray(items) || items.length == 0 || items.length > 500) {
+        return NextResponse.json({ error: 'Invalid body'}, { status: 400})
+    }
+
+    const seen = new Set<number>()
+    const result = []
+    for (const item of items) {
+        const productId = item?.productId
+        const quantity = item?.quantity
+
+        const NproductId = Number(productId)
+        const Nquantity = Number(quantity)
+
+
+        if (!Number.isInteger(NproductId) || NproductId < 1 || NproductId > 2147483647) {
+            return NextResponse.json({error: 'Invalid body'}, {status: 400})
+        }
+
+        if (!Number.isInteger(Nquantity) || Nquantity < 1 || Nquantity > 50) {
+            return NextResponse.json({ error: 'Invalid body'}, {status : 400})
+        }
+
+        if (seen.has(NproductId)) {
+            return NextResponse.json({error: 'Duplicate productId'}, {status: 400})
+        }
+        seen.add(NproductId)
+        
+        result.push({ NproductId, Nquantity })
+    }
+    
+    const created = await createNewService(result, Number(user.sub))
+
+    if ('error' in created) {
+        if (created.error === 'PRODUCT_NOT_FOUND') {
+            return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+        }
+        if (created.error === 'INSUFFICIENT_STOCK') {
+            return NextResponse.json({ error: 'Insufficient stock' }, { status: 409 })
+        }
+        return NextResponse.json({ error: 'Cannot create sale' }, { status: 400 })
+    }
+
+    return NextResponse.json({data: created}, {status : 201})
+
 }
