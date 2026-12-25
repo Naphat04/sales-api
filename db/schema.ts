@@ -26,6 +26,9 @@ export const sales = pgTable('sales', {
   id: serial('id').primaryKey(),
   sellerId: integer('seller_id').notNull().references(() => users.id),
   totalSatang: integer('total_satang').notNull(),
+  // เงินที่รับมา และเงินทอน (สตางค์) เว้นว่างได้ก่อน เพราะบิลเก่ายังไม่มีค่า
+  paidSatang: integer('paid_satang').notNull(),
+  changeSatang: integer('change_satang').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index('sales_created_at_idx').on(t.createdAt),

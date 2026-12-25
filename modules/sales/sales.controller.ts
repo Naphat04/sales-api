@@ -157,8 +157,17 @@ export async function createNewController(req: Request) {
         
         result.push({ NproductId, Nquantity })
     }
+
+    const reciveSatang = body?.reciveSatang
+    const Nrecive = Number(reciveSatang)
+
+    if (!Number.isInteger(Nrecive) || Nrecive < 1 || Nrecive > 10000000 ) {
+        return NextResponse.json({ error: 'Invalid body'} , { status: 400})
+    }
+
+   
     
-    const created = await createNewService(result, Number(user.sub))
+    const created = await createNewService(result ,Nrecive , Number(user.sub))
 
     if ('error' in created) {
         if (created.error === 'PRODUCT_NOT_FOUND') {
@@ -166,6 +175,9 @@ export async function createNewController(req: Request) {
         }
         if (created.error === 'INSUFFICIENT_STOCK') {
             return NextResponse.json({ error: 'Insufficient stock' }, { status: 409 })
+        }
+        if (created.error === 'PAYMENT_NOT_ENOUGH') {
+            return NextResponse.json({ error: 'PAYMENT_NOT_ENOUGH'}, { status: 400 })
         }
         return NextResponse.json({ error: 'Cannot create sale' }, { status: 400 })
     }

@@ -173,7 +173,7 @@ export async function findItemById(ids: number[]) {
 
 export type NewSaleLine = { productId: number, quantity: number, unitPriceSatang: number }
 
-export async function creatSales(userId: number, totalSatang: number, lines: NewSaleLine[]) {
+export async function creatSales(userId: number, totalSatang: number, lines: NewSaleLine[], recive: number, finalRecive: number) {
     return db.transaction(async (tx) => {
       
         const ids = lines.map((l) => l.productId)
@@ -194,7 +194,7 @@ export async function creatSales(userId: number, totalSatang: number, lines: New
             
             const result = await tx
             .insert(sales)
-            .values({sellerId: userId, totalSatang: totalSatang})
+            .values({sellerId: userId, totalSatang: totalSatang, paidSatang: recive, changeSatang: finalRecive})
             .returning()
             const sale = result[0]
 

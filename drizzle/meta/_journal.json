@@ -8,6 +8,13 @@
       "when": 1796798182241,
       "tag": "0000_legal_boom_boom",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798104386832,
+      "tag": "0001_lovely_mandroid",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { findSaleById, findItemsBySaleId, countSales, findSales, sumSales, sumSalesBySeller, sumSalesByDay, SaleFilter, findItemById, creatSales } from './sales.repository'
-
+import { makeChange } from '@/lib/change'
 // หาบิล กับ products ตาม sallerId
 export async function getSaleDetail(saleId: number, userId: number, role: string ) {
     const sale = await findSaleById(saleId)
@@ -63,7 +63,7 @@ export async function getSaleSummary(filter: SaleFilter, userId: number, role: s
 
 export type NewSaleItems = { NproductId: number, Nquantity: number}
 
-export async function createNewService(items: NewSaleItems[], userId: number) {
+export async function createNewService(items: NewSaleItems[], recive: number , userId: number) {
 
    const ids = items.map(i => i.NproductId)
    
@@ -86,8 +86,17 @@ export async function createNewService(items: NewSaleItems[], userId: number) {
         totaSatang += lineSatang
    }
    
-   const sale = await creatSales(userId, totaSatang, lines )
+   if (recive < totaSatang ) {
+    return { error: 'PAYMENT_NOT_ENOUGH'}
+   }
+
+   const finalRecive = recive - totaSatang
+   const changeResult = makeChange(finalRecive)
+
+   if(!changeResult) return { error: 'can not give you a change'}
+
+   const sale = await creatSales(userId, totaSatang, lines, recive, finalRecive )
    if ('error' in sale) return { error: sale.error }
-   return { sale: sale, items: lines }
+   return { sale: sale, items: lines, change: changeResult.items }
   
 }
