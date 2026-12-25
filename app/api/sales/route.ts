@@ -34,7 +34,11 @@ export async function GET(req: Request) {
  * @openapi
  * /api/sales:
  *   post:
- *     summary: เปิดบิลใหม่ (ผู้ขายคือเจ้าของ token ราคาและยอดรวมคำนวณจากฝั่งเซิร์ฟเวอร์)
+ *     summary: เปิดบิลใหม่ รับเงินและทอนเงิน
+ *     description: >
+ *       ผู้ขายคือเจ้าของ token ราคาสินค้า ยอดรวม และเงินทอนถูกคำนวณที่ฝั่งเซิร์ฟเวอร์เสมอ
+ *       เงินทุกช่องมีหน่วยเป็นสตางค์ (100 สตางค์ = 1 บาท)
+ *       การบันทึกบิล รายการสินค้า และการตัดสต็อกทำในครั้งเดียว ถ้าขั้นไหนล้มเหลวจะไม่บันทึกอะไรเลย
  *     security: [{ bearerAuth: [] }]
  *     requestBody:
  *       required: true
@@ -49,16 +53,21 @@ export async function GET(req: Request) {
  *                 type: array
  *                 minItems: 1
  *                 maxItems: 500
+ *                 description: รายการสินค้าในบิล ห้ามมี productId ซ้ำกัน
  *                 items:
  *                   type: object
  *                   required: [productId, quantity]
  *                   properties:
  *                     productId: { type: integer, minimum: 1 }
  *                     quantity: { type: integer, minimum: 1, maximum: 50 }
- *           example: { items: [{ productId: 1, quantity: 2 }, { productId: 3, quantity: 1 }], reciveSatang: 100000 }
+ *           example:
+ *             items:
+ *               - { productId: 1, quantity: 2 }
+ *               - { productId: 2, quantity: 1 }
+ *             reciveSatang: 100000
  *     responses:
  *       201:
- *         description: เปิดบิลสำเร็จ (เงินทุกช่องเป็นสตางค์ change คือรายการแบงก์และเหรียญที่ต้องทอน)
+ *         description: เปิดบิลสำเร็จ change คือรายการแบงก์และเหรียญที่ต้องทอน (ว่างถ้าจ่ายพอดี)
  *         content:
  *           application/json:
  *             schema:
@@ -74,10 +83,52 @@ export async function GET(req: Request) {
  *                     change:
  *                       type: array
  *                       items: { type: object, properties: { value: { type: integer, description: มูลค่าต่อชิ้น หน่วยสตางค์ }, type: { type: string, enum: [banknote, coin] }, count: { type: integer } } }
- *       400: { description: body ไม่ถูกต้อง productId ซ้ำกัน หรือรับเงินน้อยกว่ายอดบิล }
- *       401: { description: ไม่มี token หรือ token ใช้ไม่ได้ }
- *       404: { description: ไม่พบสินค้าบางรายการ }
- *       409: { description: สต็อกไม่พอ }
+ *             example:
+ *               data:
+ *                 sale: { id: 51, sellerId: 2, totalSatang: 450, paidSatang: 100000, changeSatang: 99550, createdAt: "2026-12-25T03:00:00.000Z" }
+ *                 items:
+ *                   - { productId: 1, quantity: 2, unitPriceSatang: 100, lineSatang: 200 }
+ *                   - { productId: 2, quantity: 1, unitPriceSatang: 250, lineSatang: 250 }
+ *                 change:
+ *                   - { value: 50000, type: banknote, count: 1 }
+ *                   - { value: 10000, type: banknote, count: 4 }
+ *                   - { value: 5000, type: banknote, count: 1 }
+ *                   - { value: 2000, type: banknote, count: 2 }
+ *                   - { value: 500, type: coin, count: 1 }
+ *                   - { value: 50, type: coin, count: 1 }
+ *       400:
+ *         description: ข้อมูลที่ส่งมาไม่ถูกต้อง หรือรับเงินน้อยกว่ายอดบิล
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             examples:
+ *               invalidBody:
+ *                 summary: body items หรือ reciveSatang ไม่ถูกต้อง
+ *                 value: { error: Invalid body }
+ *               duplicate:
+ *                 summary: productId ซ้ำกันในบิลเดียว
+ *                 value: { error: Duplicate productId }
+ *               notEnough:
+ *                 summary: รับเงินน้อยกว่ายอดบิล
+ *                 value: { error: PAYMENT_NOT_ENOUGH }
+ *       401:
+ *         description: ไม่มี token หรือ token ใช้ไม่ได้
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { error: Unauthorized }
+ *       404:
+ *         description: ไม่พบสินค้าบางรายการ
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { error: Product not found }
+ *       409:
+ *         description: สต็อกสินค้าไม่พอ
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { error: Insufficient stock }
  */
 export async function POST(req: Request) {
    try {
@@ -86,3 +137,4 @@ export async function POST(req: Request) {
       return serverError(error)
    }
 }
+

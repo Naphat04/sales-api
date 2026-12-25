@@ -216,3 +216,4 @@ export async function creatSales(userId: number, totalSatang: number, lines: New
     })
         
 }
+
