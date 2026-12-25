@@ -21,7 +21,7 @@ export function makeChange(changeSatang: number) {
     if (!Number.isInteger(changeSatang) || changeSatang < 0) return null
 
     const items: { value: number; type: string; count: number }[] = []
-    let remaining = changeSatang
+    let remaining = changeSatang 
 
     for (const money of DENOMINATIONS) {
         const count = Math.floor(remaining / money.value)

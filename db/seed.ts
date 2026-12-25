@@ -63,10 +63,14 @@ async function main() {
         (sum, l) => sum + l.unitPriceSatang * l.quantity,
         0,
       )
+      const steps = [0, 2000, 5000, 10000, 50000]
+      const step = steps[i % 5]
+      const paidSatang = step === 0 ? totalSatang : Math.ceil(totalSatang / step ) * step
+      const changeSatang = paidSatang - totalSatang
 
       const [sale] = await tx
         .insert(sales)
-        .values({ sellerId: seller.id, totalSatang, createdAt })
+        .values({ sellerId: seller.id, totalSatang,paidSatang, changeSatang, createdAt })
         .returning()
 
       await tx.insert(saleItems).values(lines.map((l) => ({ ...l, saleId: sale.id })))
